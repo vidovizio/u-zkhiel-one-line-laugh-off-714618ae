@@ -1,23 +1,37 @@
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 
-const ENTRY_LINE = "My rubber duck reviewed my PR. It unionized.";
+const CONFIG = {
+  filename: "entry.txt",
+  encoding: "utf8" as const,
+};
 
-function writeEntry(outputDir: string): void {
-  mkdirSync(outputDir, { recursive: true });
-  const outputPath = join(outputDir, "entry.txt");
-  writeFileSync(outputPath, ENTRY_LINE, "utf8");
+function getEntryLine(): string {
+  return "My rubber duck reviewed my PR. It unionized.";
 }
 
-function verifyEntry(outputDir: string): void {
-  const outputPath = join(outputDir, "entry.txt");
-  const written = readFileSync(outputPath, "utf8");
-  if (written !== ENTRY_LINE) {
+function writeFile(outputDir: string): void {
+  mkdirSync(outputDir, { recursive: true });
+  const outputPath = join(outputDir, CONFIG.filename);
+  writeFileSync(outputPath, getEntryLine(), CONFIG.encoding);
+}
+
+function readBack(outputDir: string): string {
+  const outputPath = join(outputDir, CONFIG.filename);
+  return readFileSync(outputPath, CONFIG.encoding);
+}
+
+function verifyAndReport(outputDir: string): void {
+  const written = readBack(outputDir);
+  const expected = getEntryLine();
+  if (written !== expected) {
     throw new Error("Entry verification failed: content mismatch");
   }
-  console.error(`Entry verified: ${ENTRY_LINE.length} characters`);
+  const hash = createHash("sha256").update(written).digest("hex");
+  console.error(`Entry verified: ${written.length} characters, sha256=${hash}`);
 }
 
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-writeEntry(outputDir);
-verifyEntry(outputDir);
+writeFile(outputDir);
+verifyAndReport(outputDir);
